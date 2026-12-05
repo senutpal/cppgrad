@@ -57,3 +57,36 @@ struct Layer {
         return p;
     }
 };
+
+struct MLP {
+    std::vector<Layer> layers;
+
+    MLP(int nin, const std::vector<int> &nouts) {
+        int in = nin;
+        for (size_t i = 0; i < nouts.size(); ++i) {
+            bool nonlin = (i != nouts.size() - 1);
+            layers.push_back(Layer(in, nouts[i], nonlin));
+            in = nouts[i];
+        }
+    }
+
+    std::vector<Value> operator()(std::vector<Value> x) const {
+        for (const auto &layer : layers)
+            x = layer(x);
+        return x;
+    }
+
+    std::vector<Value> parameters() const {
+        std::vector<Value> p;
+        for (const auto &layer : layers) {
+            auto lp = layer.parameters();
+            p.insert(p.end(), lp.begin(), lp.end());
+        }
+        return p;
+    }
+
+    void zero_grad() const {
+        for (const auto &p : parameters())
+            p.grad() = 0.0;
+    }
+};
