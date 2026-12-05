@@ -42,4 +42,23 @@ struct Value {
     Value operator-() const { return *this * Value(-1.0); }
     Value operator-(Value o) const { return *this + (-o); }
     Value operator/(Value o) const { return *this * o.pow(-1.0); }
+
+    void backward() const {
+        tape[id].grad = 1.0;
+        for (int i = id; i >= 0; --i) {
+            Node &n = tape[i];
+            if (n.op == Op::Add) {
+                tape[n.lhs].grad += n.grad;
+                tape[n.rhs].grad += n.grad;
+            } else if (n.op == Op::Mul) {
+                tape[n.lhs].grad += tape[n.rhs].data * n.grad;
+                tape[n.rhs].grad += tape[n.lhs].data * n.grad;
+            } else if (n.op == Op::Pow) {
+                tape[n.lhs].grad +=
+                    n.aux * std::pow(tape[n.lhs].data, n.aux - 1) * n.grad;
+            } else if (n.op == Op::Relu) {
+                tape[n.lhs].grad += (n.data > 0) * n.grad;
+            }
+        }
+    }
 };
